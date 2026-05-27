@@ -26,6 +26,10 @@ print(f"请求日期范围: {start} 至 {end}")
 # 使用 yfinance 获取 512890 数据（.SS 表示上海交易所）
 df = yf.download("512890.SS", start=start, end=end)
 
+# 处理 yfinance 返回的 MultiIndex 列名问题
+if isinstance(df.columns, pd.MultiIndex):
+    df.columns = df.columns.get_level_values(0)
+
 # 重置索引，将日期作为列
 df = df.reset_index()
 
