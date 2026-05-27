@@ -1,0 +1,151 @@
+import yfinance as yf
+import pandas as pd
+import os
+from datetime import datetime, timedelta
+
+# 设置缓存目录到当前目录
+cache_dir = os.path.join(os.getcwd(), "yfinance_cache")
+os.makedirs(cache_dir, exist_ok=True)
+yf.set_tz_cache_location(cache_dir)
+
+# 时间
+end = datetime.now().strftime("%Y-%m-%d")
+start = (datetime.now()-timedelta(days=500)).strftime("%Y-%m-%d")
+
+print(f"请求日期范围: {start} 至 {end}")
+
+# 使用 yfinance 获取 512890 数据（.SS 表示上海交易所）
+df = yf.download("512890.SS", start=start, end=end)
+
+# 重置索引，将日期作为列
+df = df.reset_index()
+
+# 选择需要的列并重命名
+df = df[['Date', 'Open', 'High', 'Low', 'Close', 'Volume']]
+df.columns = ['date', 'open', 'high', 'low', 'close', 'volume']
+
+# 格式化日期
+df['date'] = df['date'].dt.strftime('%Y-%m-%d')
+
+# 添加代码列
+df['code'] = 'sh.512890'
+
+# 重新排列列顺序
+df = df[['date', 'code', 'open', 'high', 'low', 'close', 'volume']]
+
+print(f"实际返回数据量: {len(df)} 行")
+if len(df) > 0:
+    print(f"数据日期范围: {df['date'].iloc[0]} 至 {df['date'].iloc[-1]}")
+
+# 转换数据类型
+df["close"] = df["close"].astype(float)
+df["high"] = df["high"].astype(float)
+
+# 检查数据量
+data_length = len(df)
+print(f"获取到 {data_length} 天的历史数据")
+
+# 根据数据量计算可用的均线
+df["MA5"] = df["close"].rolling(5).mean()
+df["MA10"] = df["close"].rolling(10).mean()
+df["MA20"] = df["close"].rolling(20).mean()
+
+if data_length >= 60:
+    df["MA60"] = df["close"].rolling(60).mean()
+else:
+    df["MA60"] = None
+
+if data_length >= 120:
+    df["MA120"] = df["close"].rolling(120).mean()
+else:
+    df["MA120"] = None
+
+if data_length >= 250:
+    df["MA250"] = df["close"].rolling(250).mean()
+else:
+    df["MA250"] = None
+
+if data_length >= 400:
+    df["MA400"] = df["close"].rolling(400).mean()
+else:
+    df["MA400"] = None
+
+# 获取最新一日数据
+latest_row = df.iloc[-1]
+latest_close = latest_row["close"]
+latest_date = latest_row["date"]
+
+# 计算最高价和回撤
+high_max = df["high"].max()
+drawback_from_high = ((latest_close - high_max) / high_max) * 100
+
+# 输出结果
+print("=" * 60)
+print(f"红利低波512890分析报告 - {latest_date}")
+print("=" * 60)
+print(f"最新收盘价: {latest_close:.4f}")
+print(f"\n历史最高价: {high_max:.4f}")
+print(f"距离最高价回撤: {drawback_from_high:.2f}%")
+print(f"\n均线分析:")
+
+# 计算并输出各均线分析
+mas = []
+if pd.notna(latest_row["MA5"]):
+    ma5_diff = latest_close - latest_row["MA5"]
+    ma5_drawback = ((latest_close - latest_row["MA5"]) / latest_row["MA5"]) * 100
+    mas.append(("MA5", latest_row["MA5"], ma5_diff, ma5_drawback))
+
+if pd.notna(latest_row["MA10"]):
+    ma10_diff = latest_close - latest_row["MA10"]
+    ma10_drawback = ((latest_close - latest_row["MA10"]) / latest_row["MA10"]) * 100
+    mas.append(("MA10", latest_row["MA10"], ma10_diff, ma10_drawback))
+
+if pd.notna(latest_row["MA20"]):
+    ma20_diff = latest_close - latest_row["MA20"]
+    ma20_drawback = ((latest_close - latest_row["MA20"]) / latest_row["MA20"]) * 100
+    mas.append(("MA20", latest_row["MA20"], ma20_diff, ma20_drawback))
+
+if pd.notna(latest_row["MA60"]):
+    ma60_diff = latest_close - latest_row["MA60"]
+    ma60_drawback = ((latest_close - latest_row["MA60"]) / latest_row["MA60"]) * 100
+    mas.append(("MA60", latest_row["MA60"], ma60_diff, ma60_drawback))
+
+if pd.notna(latest_row["MA120"]):
+    ma120_diff = latest_close - latest_row["MA120"]
+    ma120_drawback = ((latest_close - latest_row["MA120"]) / latest_row["MA120"]) * 100
+    mas.append(("MA120", latest_row["MA120"], ma120_diff, ma120_drawback))
+
+if pd.notna(latest_row["MA250"]):
+    ma250_diff = latest_close - latest_row["MA250"]
+    ma250_drawback = ((latest_close - latest_row["MA250"]) / latest_row["MA250"]) * 100
+    mas.append(("MA250", latest_row["MA250"], ma250_diff, ma250_drawback))
+
+if pd.notna(latest_row["MA400"]):
+    ma400_diff = latest_close - latest_row["MA400"]
+    ma400_drawback = ((latest_close - latest_row["MA400"]) / latest_row["MA400"]) * 100
+    mas.append(("MA400", latest_row["MA400"], ma400_diff, ma400_drawback))
+
+for ma_name, ma_value, diff, drawback in mas:
+    print(f"{ma_name}: {ma_value:.4f} | 差额: {diff:.4f} | 回撤: {drawback:.2f}%")
+
+print("=" * 60)
+
+# 保存到CSV
+df.to_csv("512890_data.csv", index=False, encoding="utf-8-sig")
+
+# 保存分析结果到文本文件
+with open("512890_analysis.txt", "w", encoding="utf-8") as f:
+    f.write("=" * 60 + "\n")
+    f.write(f"红利低波512890分析报告 - {latest_date}\n")
+    f.write("=" * 60 + "\n")
+    f.write(f"最新收盘价: {latest_close:.4f}\n")
+    f.write(f"\n历史最高价: {high_max:.4f}\n")
+    f.write(f"距离最高价回撤: {drawback_from_high:.2f}%\n")
+    f.write(f"\n均线分析:\n")
+    
+    for ma_name, ma_value, diff, drawback in mas:
+        f.write(f"{ma_name}: {ma_value:.4f} | 差额: {diff:.4f} | 回撤: {drawback:.2f}%\n")
+    
+    f.write("=" * 60 + "\n")
+
+print("分析结果已保存到 512890_analysis.txt")
