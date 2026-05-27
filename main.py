@@ -1,12 +1,21 @@
 import yfinance as yf
 import pandas as pd
 import os
+import smtplib
+from email.mime.text import MIMEText
+from email.header import Header
 from datetime import datetime, timedelta
 
 # 设置缓存目录到当前目录
 cache_dir = os.path.join(os.getcwd(), "yfinance_cache")
 os.makedirs(cache_dir, exist_ok=True)
 yf.set_tz_cache_location(cache_dir)
+
+# 邮箱环境变量（不硬编码，从GitHub Secrets读取）
+MAIL_HOST = os.getenv("MAIL_HOST", "smtp.qq.com")
+MAIL_USER = os.getenv("MAIL_USER")
+MAIL_PASS = os.getenv("MAIL_PASS")
+MAIL_RECEIVER = os.getenv("MAIL_RECEIVER")
 
 # 时间
 end = datetime.now().strftime("%Y-%m-%d")
@@ -149,3 +158,49 @@ with open("512890_analysis.txt", "w", encoding="utf-8") as f:
     f.write("=" * 60 + "\n")
 
 print("分析结果已保存到 512890_analysis.txt")
+
+
+# 发送邮件函数
+def send_email(subject, content):
+    if not all([MAIL_USER, MAIL_PASS, MAIL_RECEIVER]):
+        print("未配置邮箱信息，跳过邮件发送")
+        return False
+    try:
+        msg = MIMEText(content, 'plain', 'utf-8')
+        # 修复 QQ 邮箱报错：From 头需要正确编码
+        from_header = Header("红利低波512890策略", 'utf-8')
+        from_header.append(f"<{MAIL_USER}>", 'ascii')
+        msg['From'] = from_header
+        msg['To'] = MAIL_RECEIVER
+        msg['Subject'] = Header(subject, 'utf-8')
+
+        server = smtplib.SMTP_SSL(MAIL_HOST, 465)
+        server.login(MAIL_USER, MAIL_PASS)
+        server.sendmail(MAIL_USER, MAIL_RECEIVER.split(','), msg.as_string())
+        server.quit()
+        print("✅ 邮件发送成功")
+        return True
+    except Exception as e:
+        print(f"❌ 邮件发送失败: {e}")
+        return False
+
+
+# 构造邮件内容
+email_content = f"""红利低波512890 分析报告
+
+数据日期：{latest_date}
+最新收盘价：{latest_close:.4f}
+历史最高价：{high_max:.4f}
+距离最高价回撤：{drawback_from_high:.2f}%
+
+均线分析：
+"""
+
+for ma_name, ma_value, diff, drawback in mas:
+    email_content += f"{ma_name}: {ma_value:.4f} | 差额: {diff:.4f} | 回撤: {drawback:.2f}%\n"
+
+email_content += "\n系统自动发送"
+
+# 发送邮件
+email_title = f"【512890分析】回撤 {drawback_from_high:.2f}%"
+send_email(email_title, email_content)
