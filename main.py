@@ -30,15 +30,27 @@ df = yf.download("512890.SS", start=start, end=end)
 if isinstance(df.columns, pd.MultiIndex):
     df.columns = df.columns.get_level_values(0)
 
-# 重置索引，将日期作为列
-df = df.reset_index()
+# 将索引强制命名为 date，避免 Date/Datetime/index 不一致
+df = df.rename_axis("date").reset_index()
 
-# 选择需要的列并重命名
-df = df[['Date', 'Open', 'High', 'Low', 'Close', 'Volume']]
-df.columns = ['date', 'open', 'high', 'low', 'close', 'volume']
+# 清理无效行（yfinance 可能在区间末尾返回空数据行）
+for _col in ("Close", "close"):
+    if _col in df.columns:
+        df = df[df[_col].notna()].copy()
+        break
+
+# 选择需要的列并重命名（兼容不同大小写）
+col_map = {c.lower(): c for c in df.columns}
+required = ["date", "open", "high", "low", "close", "volume"]
+missing = [c for c in required if c not in col_map]
+if missing:
+    raise KeyError(f"Missing required columns from yfinance result: {missing}. Actual columns: {list(df.columns)}")
+
+df = df[[col_map[c] for c in required]]
+df.columns = required
 
 # 格式化日期
-df['date'] = df['date'].dt.strftime('%Y-%m-%d')
+df["date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
 
 # 添加代码列
 df['code'] = 'sh.512890'
