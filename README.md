@@ -34,9 +34,29 @@ pip install yfinance pandas
 ### 本地运行
 
 ```bash
-# 直接运行主程序
+# 每日分析 + 邮件（需配置邮箱环境变量）
 python main.py
+
+# 策略回测（近 3 年，无需邮箱）
+python backtest.py --strategy ma60   # MA60 趋势（默认）
+python backtest.py --strategy dca    # 每月定投
+python backtest.py --strategy all    # 全部策略
 ```
+
+### 策略回测
+
+[`backtest.py`](backtest.py) 对 **512890** 支持多种策略（近 3 年、复权价）：
+
+| 策略 | 规则 | 输出文件 |
+|------|------|----------|
+| **MA60 趋势** `--strategy ma60` | 昨日收盘 > 昨日 MA60 则持有，否则空仓 | `backtest_report_ma60.txt`、`backtest_trades_ma60.csv` |
+| **每月定投** `--strategy dca` | 每月首个交易日投入固定金额（默认 1000 元） | `backtest_report.txt`、`backtest_trades.csv` |
+
+两种策略均以 **相同资金规模** 对比「一次性买入持有」基准（MA60 的初始资金 = 同期定投总投入）。
+
+可在 `backtest.py` 顶部修改 `MONTHLY_AMOUNT`、`MA_PERIOD`、`BACKTEST_YEARS`。
+
+**局限**：数据来自 Yahoo Finance，未计佣金与滑点；历史回测不代表未来收益。
 
 ### 环境变量配置
 
@@ -56,10 +76,15 @@ DLV/
 ├── .github/
 │   └── workflows/
 │       └── run.yml          # GitHub Actions 工作流配置
-├── main.py                  # 主程序入口
+├── main.py                  # 主程序入口（每日分析 + 邮件）
+├── backtest.py              # 每月定投回测
 ├── plan.md                  # 项目计划文档
 ├── 512890_data.csv          # 历史数据文件（自动生成）
 ├── 512890_analysis.txt      # 分析报告（自动生成）
+├── backtest_report.txt      # 定投回测报告
+├── backtest_trades.csv      # 定投交易明细
+├── backtest_report_ma60.txt # MA60 趋势回测报告
+├── backtest_trades_ma60.csv # MA60 买卖明细
 ├── yfinance_cache/          # yfinance 缓存目录
 └── README.md                # 项目说明文档
 ```
