@@ -100,16 +100,16 @@ latest_row = df.iloc[-1]
 latest_close = latest_row["close"]
 latest_date = latest_row["date"]
 
-# 计算最高价和回撤
-high_max = df["high"].max()
-drawback_from_high = ((latest_close - high_max) / high_max) * 100
+# 计算近一年高点和回撤
+high_max = df["high"].tail(250).max()
+drawback_from_high = abs((latest_close - high_max) / high_max) * 100
 
 # 输出结果
 print("=" * 60)
 print(f"红利低波512890分析报告 - {latest_date}")
 print("=" * 60)
 print(f"最新收盘价: {latest_close:.4f}")
-print(f"\n历史最高价: {high_max:.4f}")
+print(f"\n近一年高点: {high_max:.4f}")
 print(f"距离最高价回撤: {drawback_from_high:.2f}%")
 print(f"\n均线分析:")
 
@@ -151,7 +151,7 @@ if pd.notna(latest_row["MA400"]):
     mas.append(("MA400", latest_row["MA400"], ma400_diff, ma400_drawback))
 
 for ma_name, ma_value, diff, drawback in mas:
-    print(f"{ma_name}: {ma_value:.4f} | 差额: {diff:.4f} | 回撤: {drawback:.2f}%")
+    print(f"{ma_name}: {ma_value:.4f} | 差额: {diff:.4f} | 偏离: {drawback:.2f}%")
 
 print("=" * 60)
 
@@ -164,12 +164,12 @@ with open("512890_analysis.txt", "w", encoding="utf-8") as f:
     f.write(f"红利低波512890分析报告 - {latest_date}\n")
     f.write("=" * 60 + "\n")
     f.write(f"最新收盘价: {latest_close:.4f}\n")
-    f.write(f"\n历史最高价: {high_max:.4f}\n")
+    f.write(f"\n近一年高点: {high_max:.4f}\n")
     f.write(f"距离最高价回撤: {drawback_from_high:.2f}%\n")
     f.write(f"\n均线分析:\n")
     
     for ma_name, ma_value, diff, drawback in mas:
-        f.write(f"{ma_name}: {ma_value:.4f} | 差额: {diff:.4f} | 回撤: {drawback:.2f}%\n")
+        f.write(f"{ma_name}: {ma_value:.4f} | 差额: {diff:.4f} | 偏离: {drawback:.2f}%\n")
     
     f.write("=" * 60 + "\n")
 
@@ -206,14 +206,14 @@ email_content = f"""红利低波512890 分析报告
 
 数据日期：{latest_date}
 最新收盘价：{latest_close:.4f}
-历史最高价：{high_max:.4f}
+近一年高点：{high_max:.4f}
 距离最高价回撤：{drawback_from_high:.2f}%
 
 均线分析：
 """
 
 for ma_name, ma_value, diff, drawback in mas:
-    email_content += f"{ma_name}: {ma_value:.4f} | 差额: {diff:.4f} | 回撤: {drawback:.2f}%\n"
+    email_content += f"{ma_name}: {ma_value:.4f} | 差额: {diff:.4f} | 偏离: {drawback:.2f}%\n"
 
 email_content += "\n系统自动发送"
 
